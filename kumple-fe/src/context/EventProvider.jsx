@@ -1,64 +1,100 @@
-import { useState } from "react";
-import { seedEvents } from "../data";
+import { useEffect, useState } from "react";
+import {
+  createEvent as createEventRequest,
+  deleteEvent as deleteEventRequest,
+  getEvents,
+  joinEvent as joinEventRequest,
+  updateEvent as updateEventRequest,
+} from "../api/events";
 import { EventContext } from "./EventContext";
 
-const storageKey = "kumple-events-v1";
-
-function loadEvents() {
-  try {
-    const savedEvents = JSON.parse(localStorage.getItem(storageKey));
-    return Array.isArray(savedEvents) ? savedEvents : seedEvents;
-  } catch {
-    return seedEvents;
-  }
-}
-
 export function EventProvider({ children }) {
-  const [events, setEvents] = useState(loadEvents);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function saveEvents(nextEvents) {
-    setEvents(nextEvents);
+  useEffect(() => {
+    let active = true;
+    getEvents()
+      .then((loadedEvents) => {
+        if (active) setEvents(loadedEvents);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function addEvent(eventData) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(nextEvents));
-    } catch {
-      // Keep the current session usable when browser storage is unavailable.
+      const event = await createEventRequest(eventData);
+      setEvents((currentEvents) => [...currentEvents, event]);
+      setError("");
+      return event;
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
     }
   }
 
-  function addEvent(eventData) {
-    const event = {
-      ...eventData,
-      id: `event-${crypto.randomUUID()}`,
-      filled: 1,
-      participants: ["Kamu (Host)"],
-    };
-    saveEvents([...events, event]);
-    return event;
+  async function updateEvent(id, eventData) {
+    try {
+      const updatedEvent = await updateEventRequest(id, eventData);
+      setEvents((currentEvents) =>
+        currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
+      );
+      setError("");
+      return updatedEvent;
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
+    }
   }
 
-  function joinEvent(eventId) {
-    const event = events.find((item) => item.id === eventId);
-    if (
-      !event ||
-      event.filled >= event.capacity ||
-      event.participants?.includes("Kamu")
-    )
-      return;
-    saveEvents(
-      events.map((item) =>
-        item.id === eventId
-          ? {
-              ...item,
-              filled: item.filled + 1,
-              participants: [...(item.participants || []), "Kamu"],
-            }
-          : item,
-      ),
-    );
+  async function removeEvent(id) {
+    try {
+      await deleteEventRequest(id);
+      setEvents((currentEvents) =>
+        currentEvents.filter((event) => event.id !== id),
+      );
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
+    }
+  }
+
+  async function joinEvent(id) {
+    try {
+      const updatedEvent = await joinEventRequest(id);
+      setEvents((currentEvents) =>
+        currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
+      );
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
+    }
   }
 
   return (
-    <EventContext.Provider value={{ events, addEvent, joinEvent }}>
+    <EventContext.Provider
+      value={{
+        events,
+        loading,
+        error,
+        addEvent,
+        updateEvent,
+        removeEvent,
+        joinEvent,
+      }}
+    >
       {children}
     </EventContext.Provider>
   );

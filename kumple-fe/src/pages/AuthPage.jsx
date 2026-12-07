@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { login, register as registerUser, saveSession } from "../api/auth";
 
 export default function AuthPage({ isRegister = false }) {
   const [message, setMessage] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const register = isRegister || pathname === "/register";
   return (
@@ -13,9 +18,20 @@ export default function AuthPage({ isRegister = false }) {
       <section className="auth grid grid-cols-1 items-center gap-x-16 gap-y-8 max-[760px]:gap-6 md:grid-cols-[minmax(0,480px)_1fr]">
         <form
           className="form-card flex flex-col gap-6 p-8 max-[760px]:gap-5 max-[760px]:px-6 max-[760px]:pb-6 max-[760px]:pt-10"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            setMessage("Fitur akun belum terhubung ke layanan autentikasi.");
+            try {
+              if (register) {
+                await registerUser({ name, email, password });
+                setMessage("Akun dibuat, silakan log in.");
+                navigate("/login");
+              } else {
+                saveSession(await login({ email, password }));
+                navigate("/tasks");
+              }
+            } catch (error) {
+              setMessage(error.message);
+            }
           }}
         >
           <span
@@ -27,14 +43,27 @@ export default function AuthPage({ isRegister = false }) {
               <label className="field-label" htmlFor="name">
                 Nama lengkap
               </label>
-              <input className="input" id="name" required />
+              <input
+                className="input"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
           )}
           <div className="field">
             <label className="field-label" htmlFor="email">
               Email
             </label>
-            <input className="input" id="email" type="email" required />
+            <input
+              className="input"
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="password">
@@ -44,6 +73,8 @@ export default function AuthPage({ isRegister = false }) {
               className="input"
               id="password"
               type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               minLength={register ? 8 : undefined}
               required
             />

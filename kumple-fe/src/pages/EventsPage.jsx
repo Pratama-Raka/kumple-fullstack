@@ -6,7 +6,7 @@ import { useEvents } from "../context/useEvents";
 import { games } from "../data";
 
 export default function EventsPage() {
-  const { events } = useEvents();
+  const { events, loading, error } = useEvents();
   const [searchParams] = useSearchParams();
   const [venue, setVenue] = useState("");
   const [date, setDate] = useState("");
@@ -66,8 +66,17 @@ export default function EventsPage() {
           />
         </div>
       </form>
+      {error && (
+        <p className="form-error mx-6" role="alert">
+          {error}
+        </p>
+      )}
       <EventSummary count={filteredEvents.length} />
-      <EventList events={filteredEvents} />
+      {loading ? (
+        <p className="empty-state">Memuat event...</p>
+      ) : (
+        <EventList events={filteredEvents} />
+      )}
     </main>
   );
 }

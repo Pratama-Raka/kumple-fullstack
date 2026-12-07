@@ -439,6 +439,7 @@ footer {
   position: relative;
   margin: 8px 8px 24px 0;
   padding: 14px;
+  min-height: 228px;
   border-radius: 18px;
   background-color: var(--tile-face);
   box-shadow: 6px -6px 0 var(--tile-edge);
@@ -875,6 +876,10 @@ main > .detail-wrap {
   height: 300px;
 }
 
+.game-detail-page .detail-card .game-image {
+  min-height: 328px;
+}
+
 .cover-caption {
   margin-top: 12px;
   font-size: 14px;
@@ -1219,6 +1224,7 @@ main > .detail-wrap {
   .game-image {
     margin-bottom: 20px;
     padding: 12px;
+    min-height: 194px;
     border-radius: 14px;
   }
   .game-image img {
@@ -1234,6 +1240,9 @@ main > .detail-wrap {
   }
   .game-detail-page .detail-card .game-image img {
     height: 220px;
+  }
+  .game-detail-page .detail-card .game-image {
+    min-height: 244px;
   }
   .detail-title {
     font-size: 32px;

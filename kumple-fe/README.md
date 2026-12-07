@@ -1,5 +1,12 @@
 # React + Vite
 
+## Backend API
+
+Run the NestJS backend from `kumple-be` on port 3000. The frontend reads games
+and events through that API. Override `VITE_API_BASE_URL` in `.env.local` if the
+backend uses another URL. Supabase credentials belong only in the backend
+environment and must never be copied into the frontend.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

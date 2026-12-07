@@ -2,7 +2,13 @@ import { Link } from "react-router-dom";
 import { games } from "../data";
 import { formatEventDate } from "../utils";
 
-export default function EventDetail({ event, onJoin }) {
+export default function EventDetail({
+  event,
+  onJoin,
+  onEdit,
+  onDelete,
+  actionError,
+}) {
   const remaining = Math.max(event.capacity - event.filled, 0);
   const isJoined = event.participants?.includes("Kamu");
 
@@ -70,6 +76,19 @@ export default function EventDetail({ event, onJoin }) {
               ? "Kamu Sudah Terdaftar"
               : "Gabung Event Ini"}
         </button>
+        {actionError && (
+          <p className="form-error" role="alert">
+            {actionError}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button className="btn btn-yellow" type="button" onClick={onEdit}>
+            Edit Event
+          </button>
+          <button className="btn btn-red" type="button" onClick={onDelete}>
+            Hapus Event
+          </button>
+        </div>
       </article>
       <section className="players">
         <h2 className="section-title">Peserta yang sudah gabung</h2>

@@ -9,8 +9,8 @@ export default function CreateEventPage() {
     <main>
       <h1 className="page-title page-title-short">Buat Event Baru</h1>
       <CreateEventForm
-        onAddEvent={(event) => {
-          addEvent(event);
+        onAddEvent={async (event) => {
+          await addEvent(event);
           navigate("/events");
         }}
       />

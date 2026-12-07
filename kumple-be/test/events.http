@@ -1,0 +1,37 @@
+@baseUrl = http://localhost:3000
+
+### List events
+GET {{baseUrl}}/events
+
+### Read an existing event
+GET {{baseUrl}}/events/strategy-night
+
+### Create an event
+# @name createEvent
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{
+  "title": "Boardgame Night",
+  "description": "A relaxed evening of board games.",
+  "venue": "kopi-session",
+  "date": "2026-12-01",
+  "time": "18:30",
+  "capacity": 6,
+  "games": ["Catan"]
+}
+
+### Read the created event
+GET {{baseUrl}}/events/{{createEvent.response.body.id}}
+
+### Update the created event
+PATCH {{baseUrl}}/events/{{createEvent.response.body.id}}
+Content-Type: application/json
+
+{
+  "title": "Updated Boardgame Night",
+  "capacity": 8
+}
+
+### Delete the created event
+DELETE {{baseUrl}}/events/{{createEvent.response.body.id}}

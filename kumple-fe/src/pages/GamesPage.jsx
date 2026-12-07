@@ -1,95 +1,64 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import axios from "axios";
+import { useState, useEffect } from "react";
 import GameCard from "../components/GameCard";
+import { getGames } from "../api/games";
 
 export default function GamesPage() {
   const [games, setGames] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const [requestVersion, setRequestVersion] = useState(0);
   const [players, setPlayers] = useState("");
 
-  const observer = useRef();
+  useEffect(() => {
+    if (!submittedSearch) {
+      return undefined;
+    }
 
-  const lastElementRef = useCallback(
-    (node) => {
-      if (loading) return;
-      if (observer.current) observer.current.disconnect();
-
-      observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasMore) {
-          setPage((prevPage) => prevPage + 1);
+    let active = true;
+    getGames(submittedSearch)
+      .then((results) => {
+        if (!active) return;
+        if (!Array.isArray(results)) {
+          throw new Error("Respons API game tidak valid.");
         }
+        setGames(results);
+        setError(null);
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
-      if (node) observer.current.observe(node);
-    },
-    [loading, hasMore],
-  );
+    return () => {
+      active = false;
+    };
+  }, [requestVersion, submittedSearch]);
 
-  const fetchGames = async (currentPage) => {
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const query = search.trim();
+
+    if (!query) {
+      setSubmittedSearch("");
+      setGames([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    setGames([]);
     setLoading(true);
     setError(null);
-
-    try {
-      const response = await axios.get(
-        "https://meepleit.p.rapidapi.com/boardgames",
-        {
-          params: { page: currentPage, limit: 12 },
-          headers: {
-            "x-rapidapi-key":
-              "eb3948cd7cmshd215d7fd5fc8f78p110f50jsnebb3f6ecb970",
-            "x-rapidapi-host": "meepleit.p.rapidapi.com",
-          },
-        },
-      );
-
-      const rawData = Array.isArray(response.data)
-        ? response.data
-        : response.data.results || [];
-
-      const formattedGames = rawData.map((game) => ({
-        id: game.id ? game.id.toString() : Math.random().toString(),
-        name: game.name || "Judul Tidak Diketahui",
-        category: game.categories?.[0] || "Strategy",
-        minPlayers: game.minPlayers || 2,
-        maxPlayers: game.maxPlayers || 4,
-        duration: `${game.minPlayTime || 30}-${game.maxPlayTime || 60} Menit`,
-        image:
-          game.thumbnail ||
-          game.image ||
-          "https://via.placeholder.com/300x200?text=No+Image",
-      }));
-
-      setGames((prev) => {
-        const newGames = formattedGames.filter(
-          (newGame) => !prev.some((prevGame) => prevGame.id === newGame.id),
-        );
-        return [...prev, ...newGames];
-      });
-
-      if (rawData.length === 0 || currentPage >= 5) {
-        setHasMore(false);
-      }
-    } catch (err) {
-      setError(
-        "Gagal menjalin komunikasi dengan peladen MeepleIT di RapidAPI.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    setSubmittedSearch(query);
+    setRequestVersion((version) => version + 1);
   };
 
-  useEffect(() => {
-    fetchGames(page);
-  }, [page]);
-
   const filteredGames = games.filter((game) => {
-    const nameMatches = game.name.toLowerCase().includes(search.toLowerCase());
     const playersMatch =
       !players ||
       (players === "2"
@@ -97,15 +66,15 @@ export default function GamesPage() {
         : players === "3-4"
           ? game.minPlayers <= 4 && game.maxPlayers >= 3
           : game.maxPlayers >= 5);
-    return nameMatches && playersMatch;
+    return playersMatch;
   });
 
   return (
     <main>
       <h1 className="page-title">Katalog Game</h1>
 
-      {error && page === 1 ? (
-        <div className="empty-state" style={{ marginTop: "40px" }}>
+      {error && (
+        <div className="empty-state" role="alert" style={{ marginTop: "24px" }}>
           <p
             style={{
               marginBottom: "16px",
@@ -115,71 +84,75 @@ export default function GamesPage() {
           >
             {error}
           </p>
-          <button className="btn btn-yellow" onClick={() => fetchGames(1)}>
+          <button
+            className="btn btn-yellow"
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              setRequestVersion((version) => version + 1);
+            }}
+            disabled={loading || !submittedSearch}
+          >
             Coba Lagi Sekarang
           </button>
         </div>
-      ) : (
-        <form
-          className="filter-form flex flex-wrap items-end justify-center gap-4 px-0 py-0 max-[1000px]:justify-start max-[760px]:items-stretch max-[760px]:gap-3"
-          onSubmit={(event) => event.preventDefault()}
+      )}
+      <form
+        className="filter-form flex flex-wrap items-end justify-center gap-4 px-0 py-0 max-[1000px]:justify-start max-[760px]:items-stretch max-[760px]:gap-3"
+        onSubmit={handleSearch}
+      >
+        <div className="field field-search">
+          <label className="field-label" htmlFor="game-search">
+            Cari game
+          </label>
+          <input
+            className="input"
+            id="game-search"
+            type="search"
+            placeholder="Contoh: Catan"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <button
+          className="btn btn-yellow"
+          type="submit"
+          disabled={loading}
         >
-          <div className="field field-search">
-            <label className="field-label" htmlFor="game-search">
-              Cari game
-            </label>
-            <input
-              className="input"
-              id="game-search"
-              type="search"
-              placeholder="Nama game..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="game-players">
-              Jumlah pemain
-            </label>
-            <select
-              className="input"
-              id="game-players"
-              value={players}
-              onChange={(event) => setPlayers(event.target.value)}
-            >
-              <option value="">Semua</option>
-              <option value="2">2 pemain</option>
-              <option value="3-4">3-4 pemain</option>
-              <option value="5+">5+ pemain</option>
-            </select>
-          </div>
-          <output className="filter-count" aria-live="polite">
-            {`${filteredGames.length} game dimuat`}
-          </output>
-        </form>
-      )}
+          Cari game
+        </button>
+        <div className="field">
+          <label className="field-label" htmlFor="game-players">
+            Jumlah pemain
+          </label>
+          <select
+            className="input"
+            id="game-players"
+            value={players}
+            onChange={(event) => setPlayers(event.target.value)}
+          >
+            <option value="">Semua</option>
+            <option value="2">2 pemain</option>
+            <option value="3-4">3-4 pemain</option>
+            <option value="5+">5+ pemain</option>
+          </select>
+        </div>
+      </form>
 
-      {(!error || page > 1) && (
-        <section className="game-list grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {filteredGames.length > 0
-            ? filteredGames.map((game, index) => {
-                if (filteredGames.length === index + 1) {
-                  return (
-                    <div ref={lastElementRef} key={game.id}>
-                      <GameCard game={game} />
-                    </div>
-                  );
-                } else {
-                  return <GameCard key={game.id} game={game} />;
-                }
-              })
-            : !loading && (
-                <p className="empty-state">
-                  Game tidak ditemukan. Coba ubah kata kunci atau filter.
-                </p>
-              )}
-        </section>
-      )}
+      <section className="game-list grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {filteredGames.length > 0
+          ? filteredGames.map((game) => (
+              <GameCard key={game.id} game={game} />
+            ))
+          : !loading &&
+            !error && (
+              <p className="empty-state">
+                {submittedSearch
+                  ? `Tidak ada hasil untuk "${submittedSearch}". Coba nama game lain.`
+                  : "Cari berdasarkan nama game untuk melihat katalog."}
+              </p>
+            )}
+      </section>
 
       {loading && (
         <p

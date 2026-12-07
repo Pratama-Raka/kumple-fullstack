@@ -1,19 +1,29 @@
 // Form input (controlled component) untuk menambah data event baru
 import { useState } from "react";
 
-export default function CreateEventForm({ onAddEvent }) {
+export default function CreateEventForm({
+  onAddEvent,
+  initialEvent,
+  onCancel,
+}) {
   // State khusus untuk menampung input form sementara
-  const [title, setTitle] = useState("");
-  const [venueName, setVenueName] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [capacity, setCapacity] = useState("");
-  const [description, setDescription] = useState("");
-  const [selectedGames, setSelectedGames] = useState([]);
+  const [title, setTitle] = useState(initialEvent?.title || "");
+  const [venueName, setVenueName] = useState(initialEvent?.venueName || "");
+  const [date, setDate] = useState(initialEvent?.date || "");
+  const [time, setTime] = useState(initialEvent?.time || "");
+  const [capacity, setCapacity] = useState(
+    initialEvent ? String(initialEvent.capacity) : "",
+  );
+  const [description, setDescription] = useState(
+    initialEvent?.description || "",
+  );
+  const [selectedGames, setSelectedGames] = useState(
+    initialEvent?.games ? [...initialEvent.games] : [],
+  );
   const [error, setError] = useState("");
 
   // Fungsi yang dijalankan saat tombol submit diklik
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const numericCapacity = Number(capacity);
     if (
@@ -31,14 +41,16 @@ export default function CreateEventForm({ onAddEvent }) {
       setError("Jumlah slot harus antara 2 dan 30 peserta.");
       return;
     }
-    if (date < new Date().toISOString().slice(0, 10)) {
+    if (
+      date < new Date().toISOString().slice(0, 10) &&
+      date !== initialEvent?.date
+    ) {
       setError("Pilih tanggal hari ini atau setelahnya.");
       return;
     }
 
-    const newEvent = {
+    const eventData = {
       title: title.trim(),
-      venueName,
       venue: venueName === "Kopi Session, Dago" ? "kopi-session" : "board-brew",
       date,
       time,
@@ -47,17 +59,22 @@ export default function CreateEventForm({ onAddEvent }) {
       games: selectedGames,
       capacity: numericCapacity,
     };
-    onAddEvent(newEvent);
+    try {
+      await onAddEvent(eventData);
 
-    // Mengosongkan form kembali setelah berhasil disubmit
-    setTitle("");
-    setVenueName("");
-    setDate("");
-    setTime("");
-    setCapacity("");
-    setDescription("");
-    setSelectedGames([]);
-    setError("");
+      if (!initialEvent) {
+        setTitle("");
+        setVenueName("");
+        setDate("");
+        setTime("");
+        setCapacity("");
+        setDescription("");
+        setSelectedGames([]);
+      }
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   return (
@@ -190,9 +207,20 @@ export default function CreateEventForm({ onAddEvent }) {
           </p>
         )}
 
-        <button type="submit" className="btn btn-red self-start m-0 mt-2">
-          Buat Event
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className="btn btn-red self-start m-0 mt-2">
+            {initialEvent ? "Simpan Perubahan" : "Buat Event"}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="btn btn-yellow self-start m-0 mt-2"
+              onClick={onCancel}
+            >
+              Batal
+            </button>
+          )}
+        </div>
       </form>
     </div>
   );
