@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import ErrorState from "../components/ErrorState";
 import EventList from "../components/EventList";
 import EventSummary from "../components/EventSummary";
+import LoadingState from "../components/LoadingState";
 import { useEvents } from "../context/useEvents";
 import { games } from "../data";
 
 export default function EventsPage() {
-  const { events, loading, error } = useEvents();
+  const { events, loading, error, reload } = useEvents();
   const [searchParams] = useSearchParams();
   const [venue, setVenue] = useState("");
   const [date, setDate] = useState("");
@@ -66,16 +68,15 @@ export default function EventsPage() {
           />
         </div>
       </form>
-      {error && (
-        <p className="form-error mx-6" role="alert">
-          {error}
-        </p>
-      )}
-      <EventSummary count={filteredEvents.length} />
       {loading ? (
-        <p className="empty-state">Memuat event...</p>
+        <LoadingState message="Memuat event..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={reload} />
       ) : (
-        <EventList events={filteredEvents} />
+        <>
+          <EventSummary count={filteredEvents.length} />
+          <EventList events={filteredEvents} />
+        </>
       )}
     </main>
   );

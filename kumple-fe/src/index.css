@@ -16,11 +16,12 @@
   --tile-face: #e2e0df;
   --murk-white: #f3f2f2;
   --tile-edge: #928a89;
-  --shadow-3d: 1px 1px 0 var(--dark-brown), 2px 2px 0 var(--dark-brown),
+  --shadow-3d:
+    1px 1px 0 var(--dark-brown), 2px 2px 0 var(--dark-brown),
     3px 3px 0 var(--dark-brown), 4px 4px 0 var(--dark-brown),
     5px 5px 0 var(--dark-brown), 6px 6px 0 var(--dark-brown);
-  --shadow-3d-hover: var(--shadow-3d), 7px 7px 0 var(--dark-brown),
-    8px 8px 0 var(--dark-brown);
+  --shadow-3d-hover:
+    var(--shadow-3d), 7px 7px 0 var(--dark-brown), 8px 8px 0 var(--dark-brown);
   line-height: 1.6;
 }
 
@@ -267,7 +268,6 @@ footer {
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
-
 
 /* Cards */
 .event-card,
@@ -1072,7 +1072,6 @@ main > .detail-wrap {
   .events-page > .event-summary {
     margin-inline: 28px;
   }
-
 }
 
 @media (max-width: 760px) {
@@ -1318,5 +1317,15 @@ main > .detail-wrap {
   .game-list {
     max-width: 300px;
     justify-self: center;
+  }
+}
+
+.state-box {
+  margin: 24px 64px;
+}
+
+@media (max-width: 760px) {
+  .state-box {
+    margin: 24px;
   }
 }

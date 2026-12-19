@@ -8,6 +8,7 @@ export default function EventDetail({
   onEdit,
   onDelete,
   actionError,
+  busy = false,
 }) {
   const remaining = Math.max(event.capacity - event.filled, 0);
   const isJoined = event.participants?.includes("Kamu");
@@ -67,14 +68,16 @@ export default function EventDetail({
         <button
           className="btn btn-red"
           type="button"
-          disabled={remaining === 0 || isJoined}
+          disabled={remaining === 0 || isJoined || busy}
           onClick={onJoin}
         >
-          {remaining === 0
-            ? "Event Penuh"
-            : isJoined
-              ? "Kamu Sudah Terdaftar"
-              : "Gabung Event Ini"}
+          {busy
+            ? "Memproses..."
+            : remaining === 0
+              ? "Event Penuh"
+              : isJoined
+                ? "Kamu Sudah Terdaftar"
+                : "Gabung Event Ini"}
         </button>
         {actionError && (
           <p className="form-error" role="alert">
@@ -82,10 +85,20 @@ export default function EventDetail({
           </p>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
-          <button className="btn btn-yellow" type="button" onClick={onEdit}>
+          <button
+            className="btn btn-yellow"
+            type="button"
+            disabled={busy}
+            onClick={onEdit}
+          >
             Edit Event
           </button>
-          <button className="btn btn-red" type="button" onClick={onDelete}>
+          <button
+            className="btn btn-red"
+            type="button"
+            disabled={busy}
+            onClick={onDelete}
+          >
             Hapus Event
           </button>
         </div>

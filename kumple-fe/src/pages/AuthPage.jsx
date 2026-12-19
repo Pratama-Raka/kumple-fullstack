@@ -4,6 +4,8 @@ import { login, register as registerUser, saveSession } from "../api/auth";
 
 export default function AuthPage({ isRegister = false }) {
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,6 +22,9 @@ export default function AuthPage({ isRegister = false }) {
           className="form-card flex flex-col gap-6 p-8 max-[760px]:gap-5 max-[760px]:px-6 max-[760px]:pb-6 max-[760px]:pt-10"
           onSubmit={async (event) => {
             event.preventDefault();
+            setSubmitting(true);
+            setIsError(false);
+            setMessage("");
             try {
               if (register) {
                 await registerUser({ name, email, password });
@@ -27,10 +32,13 @@ export default function AuthPage({ isRegister = false }) {
                 navigate("/login");
               } else {
                 saveSession(await login({ email, password }));
-                navigate("/tasks");
+                navigate("/");
               }
             } catch (error) {
+              setIsError(true);
               setMessage(error.message);
+            } finally {
+              setSubmitting(false);
             }
           }}
         >
@@ -79,10 +87,13 @@ export default function AuthPage({ isRegister = false }) {
               required
             />
           </div>
-          <button className="btn btn-red" type="submit">
-            {register ? "Register" : "Log In"}
+          <button className="btn btn-red" type="submit" disabled={submitting}>
+            {submitting ? "Memproses..." : register ? "Register" : "Log In"}
           </button>
-          <p role="status" className="interaction-message">
+          <p
+            role={isError ? "alert" : "status"}
+            className={`interaction-message ${isError ? "form-error" : ""}`}
+          >
             {message}
           </p>
         </form>

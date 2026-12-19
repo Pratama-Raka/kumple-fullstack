@@ -11,7 +11,10 @@ import { EventContext } from "./EventContext";
 export function EventProvider({ children }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  // error hanya untuk kegagalan memuat daftar event (kondisi error halaman).
+  // Kegagalan create/update/delete/join ditangani oleh halaman pemanggilnya.
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -29,58 +32,40 @@ export function EventProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  function reload() {
+    setLoading(true);
+    setError("");
+    setReloadKey((key) => key + 1);
+  }
 
   async function addEvent(eventData) {
-    try {
-      const event = await createEventRequest(eventData);
-      setEvents((currentEvents) => [...currentEvents, event]);
-      setError("");
-      return event;
-    } catch (requestError) {
-      setError(requestError.message);
-      throw requestError;
-    }
+    const event = await createEventRequest(eventData);
+    setEvents((currentEvents) => [...currentEvents, event]);
+    return event;
   }
 
   async function updateEvent(id, eventData) {
-    try {
-      const updatedEvent = await updateEventRequest(id, eventData);
-      setEvents((currentEvents) =>
-        currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
-      );
-      setError("");
-      return updatedEvent;
-    } catch (requestError) {
-      setError(requestError.message);
-      throw requestError;
-    }
+    const updatedEvent = await updateEventRequest(id, eventData);
+    setEvents((currentEvents) =>
+      currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
+    );
+    return updatedEvent;
   }
 
   async function removeEvent(id) {
-    try {
-      await deleteEventRequest(id);
-      setEvents((currentEvents) =>
-        currentEvents.filter((event) => event.id !== id),
-      );
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-      throw requestError;
-    }
+    await deleteEventRequest(id);
+    setEvents((currentEvents) =>
+      currentEvents.filter((event) => event.id !== id),
+    );
   }
 
   async function joinEvent(id) {
-    try {
-      const updatedEvent = await joinEventRequest(id);
-      setEvents((currentEvents) =>
-        currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
-      );
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-      throw requestError;
-    }
+    const updatedEvent = await joinEventRequest(id);
+    setEvents((currentEvents) =>
+      currentEvents.map((event) => (event.id === id ? updatedEvent : event)),
+    );
   }
 
   return (
@@ -89,6 +74,7 @@ export function EventProvider({ children }) {
         events,
         loading,
         error,
+        reload,
         addEvent,
         updateEvent,
         removeEvent,

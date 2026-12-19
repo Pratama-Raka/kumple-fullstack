@@ -16,7 +16,6 @@ import GameDetailPage from "./pages/GameDetailPage";
 import GamesPage from "./pages/GamesPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
-import TasksPage from "./pages/TasksPage";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import { EventProvider } from "./context/EventProvider";
@@ -55,7 +54,6 @@ function AppRoutes() {
       "/about": "Tentang Kumple",
       "/login": "Log In Kumple",
       "/register": "Register Kumple",
-      "/tasks": "Task Saya",
     };
     const gameMatch = path.match(/^\/games\/([^/]+)$/);
     const eventMatch = path.match(/^\/events\/([^/]+)$/);
@@ -86,7 +84,6 @@ function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/register" element={<AuthPage isRegister />} />
-        <Route path="/tasks" element={<TasksPage />} />
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="/games.html" element={<Navigate to="/games" replace />} />
         <Route

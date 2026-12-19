@@ -21,6 +21,7 @@ export default function CreateEventForm({
     initialEvent?.games ? [...initialEvent.games] : [],
   );
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   // Fungsi yang dijalankan saat tombol submit diklik
   const handleSubmit = async (e) => {
@@ -59,6 +60,7 @@ export default function CreateEventForm({
       games: selectedGames,
       capacity: numericCapacity,
     };
+    setSubmitting(true);
     try {
       await onAddEvent(eventData);
 
@@ -74,6 +76,8 @@ export default function CreateEventForm({
       setError("");
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -208,8 +212,16 @@ export default function CreateEventForm({
         )}
 
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="btn btn-red self-start m-0 mt-2">
-            {initialEvent ? "Simpan Perubahan" : "Buat Event"}
+          <button
+            type="submit"
+            className="btn btn-red self-start m-0 mt-2"
+            disabled={submitting}
+          >
+            {submitting
+              ? "Menyimpan..."
+              : initialEvent
+                ? "Simpan Perubahan"
+                : "Buat Event"}
           </button>
           {onCancel && (
             <button

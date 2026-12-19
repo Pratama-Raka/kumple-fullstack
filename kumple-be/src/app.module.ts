@@ -5,7 +5,6 @@ import { EventsModule } from './events/events.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { GamesModule } from './games/games.module.js';
 import { AuthModule } from './auth/auth.module.js';
-import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -16,7 +15,6 @@ import { TasksModule } from './tasks/tasks.module.js';
     EventsModule,
     GamesModule,
     AuthModule,
-    TasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

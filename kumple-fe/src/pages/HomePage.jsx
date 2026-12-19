@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
+import ErrorState from "../components/ErrorState";
 import EventList from "../components/EventList";
+import LoadingState from "../components/LoadingState";
 import { useEvents } from "../context/useEvents";
 
 export default function HomePage() {
-  const { events } = useEvents();
+  const { events, loading, error, reload } = useEvents();
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = [...events]
     .filter((event) => event.date >= today)
@@ -62,7 +64,11 @@ export default function HomePage() {
             Lihat semua event <span aria-hidden="true">→</span>
           </Link>
         </div>
-        {upcoming.length ? (
+        {loading ? (
+          <LoadingState message="Memuat event..." />
+        ) : error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : upcoming.length ? (
           <EventList events={upcoming} showSlotTile={false} />
         ) : (
           <p className="empty-state">Belum ada event mendatang.</p>
