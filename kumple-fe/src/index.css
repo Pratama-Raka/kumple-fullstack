@@ -664,6 +664,14 @@ textarea.input {
 }
 
 /* Events Page */
+.events-page > .page-head {
+  padding-bottom: 0;
+}
+
+.events-page > .page-head .page-title {
+  padding-top: 0;
+}
+
 .page-head + .filter-form {
   margin-top: 32px;
 }
@@ -935,7 +943,8 @@ main > .detail-wrap {
 }
 
 .events-page > .filter-form {
-  margin: 20px 64px 24px;
+  margin: 0 64px 24px;
+  padding: 0;
 }
 
 .events-page > .event-summary {
