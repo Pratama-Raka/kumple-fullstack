@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 
-// Menampilkan detail spesifik dari satu event ke dalam bentuk kartu
 export default function EventCard({ event, showSlotTile = true }) {
   const remaining = Math.max(event.capacity - event.filled, 0);
   const isFull = remaining === 0;

@@ -1,4 +1,3 @@
-// Container pembungkus untuk melakukan render list array menggunakan .map()
 import EventCard from "./EventCard";
 
 export default function EventList({ events, showSlotTile = true }) {

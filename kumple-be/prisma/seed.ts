@@ -1,14 +1,71 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
+const users = [
+  {
+    key: 'admin',
+    name: 'Admin Kumple',
+    email: 'admin@kumple.test',
+    role: 'ADMIN' as const,
+  },
+  {
+    key: 'rangga',
+    name: 'Rangga P.',
+    email: 'rangga@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'nadia',
+    name: 'Nadia R.',
+    email: 'nadia@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'sinta',
+    name: 'Sinta W.',
+    email: 'sinta@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'fajar',
+    name: 'Fajar A.',
+    email: 'fajar@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'dewi',
+    name: 'Dewi K.',
+    email: 'dewi@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'arif',
+    name: 'Arif S.',
+    email: 'arif@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'mira',
+    name: 'Mira T.',
+    email: 'mira@kumple.test',
+    role: 'USER' as const,
+  },
+  {
+    key: 'bimo',
+    name: 'Bimo K.',
+    email: 'bimo@kumple.test',
+    role: 'USER' as const,
+  },
+];
+
 const events = [
   {
-    id: 'strategy-night',
     title: 'Malam Strategi: Catan & Ticket to Ride',
     description:
       'Yuk kumpul santai main dua game strategi klasik. Cocok buat yang udah pernah main maupun yang baru mau coba, bakal ada yang bantu jelasin aturan main di awal.',
@@ -16,12 +73,11 @@ const events = [
     date: '2027-01-09',
     time: '19:00',
     capacity: 8,
-    filled: 4,
     games: ['Catan', 'Ticket to Ride'],
-    participants: ['Rangga P. (Host)', 'Sinta W.', 'Fajar A.', 'Dewi K.'],
+    host: 'rangga',
+    participants: ['sinta', 'fajar', 'dewi'],
   },
   {
-    id: 'party-game-intro',
     title: 'Party Game Santai untuk Pemula',
     description:
       'Sesi ringan untuk kenalan dengan game party. Datang sendiri juga boleh, aturan akan dijelaskan sebelum mulai.',
@@ -29,35 +85,69 @@ const events = [
     date: '2027-01-16',
     time: '18:30',
     capacity: 10,
-    filled: 4,
     games: ['Codenames', 'Sushi Go!'],
-    participants: ['Nadia R. (Host)', 'Arif S.', 'Mira T.', 'Bimo K.'],
+    host: 'nadia',
+    participants: ['arif', 'mira', 'bimo'],
   },
   {
-    id: 'codenames-marathon',
     title: 'Marathon Codenames',
     description:
       'Main beberapa ronde Codenames bersama komunitas. Acara ini sudah penuh.',
     venue: 'kopi-session',
     date: '2027-01-23',
     time: '16:00',
-    capacity: 12,
-    filled: 12,
+    capacity: 3,
     games: ['Codenames'],
-    participants: ['Komunitas Kumple'],
+    host: 'rangga',
+    participants: ['sinta', 'fajar'],
   },
 ];
 
 async function main() {
-  for (const event of events) {
-    // update kosong: menjalankan seed ulang tidak menimpa data yang sudah diubah
-    await prisma.event.upsert({
-      where: { id: event.id },
+  const ids = new Map<string, string>();
+  for (const user of users) {
+    const password = user.role === 'ADMIN' ? 'Admin12345' : 'Password123';
+    const saved = await prisma.user.upsert({
+      where: { email: user.email },
       update: {},
-      create: event,
+      create: {
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        passwordHash: await bcrypt.hash(password, 10),
+      },
+    });
+    ids.set(user.key, saved.id);
+  }
+
+  for (const { host, participants, ...event } of events) {
+    const existing = await prisma.event.findFirst({
+      where: {
+        title: event.title,
+        date: event.date,
+        venue: event.venue,
+      },
+    });
+
+    const savedEvent =
+      existing ??
+      (await prisma.event.create({
+        data: {
+          ...event,
+          hostId: ids.get(host)!,
+        },
+      }));
+
+    await prisma.eventParticipant.createMany({
+      data: [host, ...participants].map((key) => ({
+        eventId: savedEvent.id,
+        userId: ids.get(key)!,
+      })),
+      skipDuplicates: true,
     });
   }
-  console.log(`Seed selesai: ${events.length} event`);
+
+  console.log(`Seed selesai: ${users.length} user, ${events.length} event`);
 }
 
 main()

@@ -9,5 +9,8 @@ export class Event {
   capacity!: number;
   filled!: number;
   games!: string[];
+  hostId!: string | null;
+  hostName!: string | null;
   participants!: string[];
+  participantIds!: string[];
 }

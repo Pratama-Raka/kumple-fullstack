@@ -1,4 +1,3 @@
-// Form input (controlled component) untuk menambah data event baru
 import { useState } from "react";
 
 export default function CreateEventForm({
@@ -6,7 +5,6 @@ export default function CreateEventForm({
   initialEvent,
   onCancel,
 }) {
-  // State khusus untuk menampung input form sementara
   const [title, setTitle] = useState(initialEvent?.title || "");
   const [venueName, setVenueName] = useState(initialEvent?.venueName || "");
   const [date, setDate] = useState(initialEvent?.date || "");
@@ -23,7 +21,6 @@ export default function CreateEventForm({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Fungsi yang dijalankan saat tombol submit diklik
   const handleSubmit = async (e) => {
     e.preventDefault();
     const numericCapacity = Number(capacity);

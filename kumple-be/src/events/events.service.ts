@@ -1,19 +1,32 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Event as EventModel } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
+import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 
+const eventInclude = {
+  host: { select: { name: true } },
+  participants: {
+    orderBy: { joinedAt: 'asc' },
+    include: { user: { select: { name: true } } },
+  },
+} satisfies Prisma.EventInclude;
+
+type EventRow = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
+
 @Injectable()
 export class EventsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createEventDto: CreateEventDto) {
+  // Pembuat event otomatis menjadi host dan peserta pertama
+  async create(createEventDto: CreateEventDto, user: AuthUser) {
     const event = await this.prisma.event.create({
       data: {
         title: createEventDto.title,
@@ -23,15 +36,17 @@ export class EventsService {
         time: createEventDto.time,
         capacity: createEventDto.capacity,
         games: createEventDto.games,
-        filled: 1,
-        participants: ['Kamu (Host)'],
+        hostId: user.id,
+        participants: { create: { userId: user.id } },
       },
+      include: eventInclude,
     });
     return this.toEntity(event);
   }
 
   async findAll() {
     const events = await this.prisma.event.findMany({
+      include: eventInclude,
       orderBy: [{ date: 'asc' }, { time: 'asc' }],
     });
     return events.map((event) => this.toEntity(event));
@@ -41,10 +56,12 @@ export class EventsService {
     return this.toEntity(await this.findRow(id));
   }
 
-  async update(id: string, updateEventDto: UpdateEventDto) {
+  async update(id: string, updateEventDto: UpdateEventDto, user: AuthUser) {
     const event = await this.findRow(id);
+    this.assertCanManage(event, user);
+
     const updatedCapacity = updateEventDto.capacity ?? event.capacity;
-    if (updatedCapacity < event.filled) {
+    if (updatedCapacity < event.participants.length) {
       throw new ConflictException(
         'Kapasitas tidak boleh lebih kecil dari jumlah peserta terdaftar',
       );
@@ -61,51 +78,81 @@ export class EventsService {
         capacity: updateEventDto.capacity,
         games: updateEventDto.games,
       },
+      include: eventInclude,
     });
     return this.toEntity(updated);
   }
 
-  async remove(id: string) {
-    await this.findRow(id);
-    const removed = await this.prisma.event.delete({ where: { id } });
-    return this.toEntity(removed);
+  async remove(id: string, user: AuthUser) {
+    const event = await this.findRow(id);
+    this.assertCanManage(event, user);
+    await this.prisma.event.delete({ where: { id } });
+    return this.toEntity(event);
   }
 
-  async join(id: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({ where: { id } });
-      if (!event) {
-        throw new NotFoundException(`Event "${id}" tidak ditemukan`);
-      }
-      if (event.participants.includes('Kamu')) {
-        return this.toEntity(event);
-      }
-      if (event.filled >= event.capacity) {
-        throw new ConflictException('Event sudah penuh');
-      }
+  // Satu user hanya bisa bergabung sekali
+  async join(id: string, user: AuthUser) {
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const event = await tx.event.findUnique({
+            where: { id },
+            include: { _count: { select: { participants: true } } },
+          });
+          if (!event) {
+            throw new NotFoundException(`Event "${id}" tidak ditemukan`);
+          }
 
-      const updated = await tx.event.update({
-        where: { id },
-        data: { filled: { increment: 1 }, participants: { push: 'Kamu' } },
-      });
-      return this.toEntity(updated);
-    });
+          const alreadyJoined = await tx.eventParticipant.findUnique({
+            where: { eventId_userId: { eventId: id, userId: user.id } },
+          });
+          if (alreadyJoined) {
+            throw new ConflictException('Kamu sudah terdaftar di event ini');
+          }
+          if (event._count.participants >= event.capacity) {
+            throw new ConflictException('Event sudah penuh');
+          }
+
+          await tx.eventParticipant.create({
+            data: { eventId: id, userId: user.id },
+          });
+          const updated = await tx.event.findUniqueOrThrow({
+            where: { id },
+            include: eventInclude,
+          });
+          return this.toEntity(updated);
+        },
+        { isolationLevel: 'Serializable' },
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('Kamu sudah terdaftar di event ini');
+        }
+        if (error.code === 'P2034') {
+          throw new ConflictException('Permintaan bentrok, silakan coba lagi');
+        }
+      }
+      throw error;
+    }
   }
 
   async getStats() {
-    const [totalEvents, totals, perVenue] = await Promise.all([
-      this.prisma.event.count(),
-      this.prisma.event.aggregate({ _sum: { capacity: true, filled: true } }),
-      this.prisma.event.groupBy({
-        by: ['venue'],
-        _count: { _all: true },
-      }),
-    ]);
+    const [totalEvents, totals, totalParticipants, perVenue] =
+      await Promise.all([
+        this.prisma.event.count(),
+        this.prisma.event.aggregate({ _sum: { capacity: true } }),
+        this.prisma.eventParticipant.count(),
+        this.prisma.event.groupBy({
+          by: ['venue'],
+          _count: { _all: true },
+        }),
+      ]);
 
     return {
       totalEvents,
       totalCapacity: totals._sum.capacity ?? 0,
-      totalParticipants: totals._sum.filled ?? 0,
+      totalParticipants,
       eventsPerVenue: perVenue.map((item) => ({
         venue: item.venue,
         venueName: this.getVenueName(item.venue),
@@ -115,14 +162,26 @@ export class EventsService {
   }
 
   private async findRow(id: string) {
-    const event = await this.prisma.event.findUnique({ where: { id } });
+    const event = await this.prisma.event.findUnique({
+      where: { id },
+      include: eventInclude,
+    });
     if (!event) {
       throw new NotFoundException(`Event "${id}" tidak ditemukan`);
     }
     return event;
   }
 
-  private toEntity(row: EventModel): Event {
+  // hanya host event atau ADMIN yang boleh mengubah/menghapus
+  private assertCanManage(event: EventRow, user: AuthUser) {
+    if (user.role !== 'ADMIN' && event.hostId !== user.id) {
+      throw new ForbiddenException(
+        'Hanya host event atau admin yang boleh melakukan ini',
+      );
+    }
+  }
+
+  private toEntity(row: EventRow): Event {
     return {
       id: row.id,
       title: row.title,
@@ -132,9 +191,12 @@ export class EventsService {
       date: row.date,
       time: row.time,
       capacity: row.capacity,
-      filled: row.filled,
+      filled: row.participants.length,
       games: row.games,
-      participants: row.participants,
+      hostId: row.hostId,
+      hostName: row.host?.name ?? null,
+      participants: row.participants.map((item) => item.user.name),
+      participantIds: row.participants.map((item) => item.userId),
     };
   }
 

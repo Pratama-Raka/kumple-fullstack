@@ -1,6 +1,4 @@
-// Menampilkan ringkasan jumlah event atau pesan khusus jika data kosong
 export default function EventSummary({ count }) {
-  // Conditional rendering jika data belum ada
   if (count === 0) {
     return (
       <p className="empty-state">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login, register as registerUser, saveSession } from "../api/auth";
+import { login, register as registerUser } from "../api/auth";
+import { useAuth } from "../context/useAuth";
 
 export default function AuthPage({ isRegister = false }) {
   const [message, setMessage] = useState("");
@@ -10,7 +11,8 @@ export default function AuthPage({ isRegister = false }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { signIn } = useAuth();
+  const { pathname, state } = useLocation();
   const register = isRegister || pathname === "/register";
   return (
     <main className="content-page auth-page">
@@ -31,8 +33,8 @@ export default function AuthPage({ isRegister = false }) {
                 setMessage("Akun dibuat, silakan log in.");
                 navigate("/login");
               } else {
-                saveSession(await login({ email, password }));
-                navigate("/");
+                signIn(await login({ email, password }));
+                navigate(state?.from?.pathname || "/", { replace: true });
               }
             } catch (error) {
               setIsError(true);

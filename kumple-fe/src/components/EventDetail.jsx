@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import { games } from "../data";
 import { formatEventDate } from "../utils";
 
@@ -10,8 +11,12 @@ export default function EventDetail({
   actionError,
   busy = false,
 }) {
+  const { user } = useAuth();
   const remaining = Math.max(event.capacity - event.filled, 0);
-  const isJoined = event.participants?.includes("Kamu");
+  const isJoined = Boolean(user && event.participantIds?.includes(user.id));
+  const canManage = Boolean(
+    user && (user.role === "ADMIN" || event.hostId === user.id),
+  );
 
   return (
     <main className="event-layout grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -46,7 +51,7 @@ export default function EventDetail({
           </div>
           <div className="fact">
             <dt>Host</dt>
-            <dd>{event.participants?.[0] || "Komunitas Kumple"}</dd>
+            <dd>{event.hostName || "Komunitas Kumple"}</dd>
           </div>
         </dl>
         <h2 className="detail-subtitle">Game yang akan dimainkan</h2>
@@ -68,49 +73,58 @@ export default function EventDetail({
         <button
           className="btn btn-red"
           type="button"
-          disabled={remaining === 0 || isJoined || busy}
+          disabled={isJoined || remaining === 0 || busy}
           onClick={onJoin}
         >
           {busy
             ? "Memproses..."
-            : remaining === 0
-              ? "Event Penuh"
-              : isJoined
-                ? "Kamu Sudah Terdaftar"
-                : "Gabung Event Ini"}
+            : isJoined
+              ? "Kamu Sudah Terdaftar"
+              : remaining === 0
+                ? "Event Penuh"
+                : user
+                  ? "Gabung Event Ini"
+                  : "Log In untuk Bergabung"}
         </button>
         {actionError && (
           <p className="form-error" role="alert">
             {actionError}
           </p>
         )}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            className="btn btn-yellow"
-            type="button"
-            disabled={busy}
-            onClick={onEdit}
-          >
-            Edit Event
-          </button>
-          <button
-            className="btn btn-red"
-            type="button"
-            disabled={busy}
-            onClick={onDelete}
-          >
-            Hapus Event
-          </button>
-        </div>
+        {canManage && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              className="btn btn-yellow"
+              type="button"
+              disabled={busy}
+              onClick={onEdit}
+            >
+              Edit Event
+            </button>
+            <button
+              className="btn btn-red"
+              type="button"
+              disabled={busy}
+              onClick={onDelete}
+            >
+              Hapus Event
+            </button>
+          </div>
+        )}
       </article>
       <section className="players">
         <h2 className="section-title">Peserta yang sudah gabung</h2>
         <ul className="player-list list-none grid gap-4 p-0">
-          {(event.participants || []).map((participant) => (
-            <li className="player" key={participant}>
-              {participant}
-            </li>
-          ))}
+          {(event.participants || []).map((participant, index) => {
+            const participantId = event.participantIds?.[index];
+            return (
+              <li className="player" key={participantId ?? participant}>
+                {participant}
+                {participantId === event.hostId ? " (Host)" : ""}
+                {user && participantId === user.id ? " (Kamu)" : ""}
+              </li>
+            );
+          })}
         </ul>
       </section>
     </main>

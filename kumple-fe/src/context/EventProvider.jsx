@@ -11,8 +11,7 @@ import { EventContext } from "./EventContext";
 export function EventProvider({ children }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  // error hanya untuk kegagalan memuat daftar event (kondisi error halaman).
-  // Kegagalan create/update/delete/join ditangani oleh halaman pemanggilnya.
+  // error hanya untuk kegagalan memuat daftar event
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 

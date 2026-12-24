@@ -1,4 +1,3 @@
-// Tampilan standar saat permintaan ke API gagal (kondisi error)
 export default function ErrorState({ message, onRetry }) {
   return (
     <div className="empty-state state-box" role="alert">

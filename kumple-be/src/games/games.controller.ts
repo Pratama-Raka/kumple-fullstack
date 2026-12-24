@@ -1,6 +1,8 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { GamesService } from './games.service.js';
+import { Public } from '../auth/decorators/public.decorator.js';
 
+@Public()
 @Controller('games')
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}

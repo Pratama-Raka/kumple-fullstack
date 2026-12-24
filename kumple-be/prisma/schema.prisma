@@ -9,19 +9,49 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id             String             @id @default(uuid())
+  name           String
+  email          String             @unique
+  passwordHash   String
+  role           Role               @default(USER)
+  createdAt      DateTime           @default(now())
+  hostedEvents   Event[]
+  participations EventParticipant[]
+
+  @@map("users")
+}
+
 model Event {
-  id           String   @id @default(uuid())
+  id           String             @id @default(uuid())
   title        String
   description  String
   venue        String
   date         String
   time         String
   capacity     Int
-  filled       Int      @default(1)
   games        String[]
-  participants String[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  hostId       String?
+  host         User?              @relation(fields: [hostId], references: [id], onDelete: SetNull)
+  participants EventParticipant[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
 
   @@map("events")
+}
+
+model EventParticipant {
+  eventId  String
+  userId   String
+  joinedAt DateTime @default(now())
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@map("event_participants")
 }
