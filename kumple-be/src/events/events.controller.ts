@@ -25,6 +25,11 @@ export class EventsController {
     return this.eventsService.findAll();
   }
 
+  @Get('stats')
+  getStats() {
+    return this.eventsService.getStats();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.eventsService.findOne(id);

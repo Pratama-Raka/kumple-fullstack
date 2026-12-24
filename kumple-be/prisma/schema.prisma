@@ -1,0 +1,27 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Event {
+  id           String   @id @default(uuid())
+  title        String
+  description  String
+  venue        String
+  date         String
+  time         String
+  capacity     Int
+  filled       Int      @default(1)
+  games        String[]
+  participants String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("events")
+}

@@ -3,83 +3,46 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Event as EventModel } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 
 @Injectable()
 export class EventsService {
-  private nextId = 1;
-  private readonly events: Event[] = [
-    {
-      id: 'strategy-night',
-      title: 'Malam Strategi: Catan & Ticket to Ride',
-      description:
-        'Yuk kumpul santai main dua game strategi klasik. Cocok buat yang udah pernah main maupun yang baru mau coba, bakal ada yang bantu jelasin aturan main di awal.',
-      venue: 'kopi-session',
-      venueName: 'Kopi Session, Dago',
-      date: '2027-01-09',
-      time: '19:00',
-      capacity: 8,
-      filled: 4,
-      games: ['Catan', 'Ticket to Ride'],
-      participants: ['Rangga P. (Host)', 'Sinta W.', 'Fajar A.', 'Dewi K.'],
-    },
-    {
-      id: 'party-game-intro',
-      title: 'Party Game Santai untuk Pemula',
-      description:
-        'Sesi ringan untuk kenalan dengan game party. Datang sendiri juga boleh, aturan akan dijelaskan sebelum mulai.',
-      venue: 'board-brew',
-      venueName: 'Board & Brew, Buah Batu',
-      date: '2027-01-16',
-      time: '18:30',
-      capacity: 10,
-      filled: 4,
-      games: ['Codenames', 'Sushi Go!'],
-      participants: ['Nadia R. (Host)', 'Arif S.', 'Mira T.', 'Bimo K.'],
-    },
-    {
-      id: 'codenames-marathon',
-      title: 'Marathon Codenames',
-      description:
-        'Main beberapa ronde Codenames bersama komunitas. Acara ini sudah penuh.',
-      venue: 'kopi-session',
-      venueName: 'Kopi Session, Dago',
-      date: '2027-01-23',
-      time: '16:00',
-      capacity: 12,
-      filled: 12,
-      games: ['Codenames'],
-      participants: ['Komunitas Kumple'],
-    },
-  ];
+  constructor(private readonly prisma: PrismaService) {}
 
-  create(createEventDto: CreateEventDto) {
-    const event = Object.assign(new Event(), createEventDto, {
-      id: `event-${this.nextId++}`,
-      venueName: this.getVenueName(createEventDto.venue),
-      filled: 1,
-      participants: ['Kamu (Host)'],
+  async create(createEventDto: CreateEventDto) {
+    const event = await this.prisma.event.create({
+      data: {
+        title: createEventDto.title,
+        description: createEventDto.description,
+        venue: createEventDto.venue,
+        date: createEventDto.date,
+        time: createEventDto.time,
+        capacity: createEventDto.capacity,
+        games: createEventDto.games,
+        filled: 1,
+        participants: ['Kamu (Host)'],
+      },
     });
-    this.events.push(event);
-    return event;
+    return this.toEntity(event);
   }
 
-  findAll() {
-    return this.events;
+  async findAll() {
+    const events = await this.prisma.event.findMany({
+      orderBy: [{ date: 'asc' }, { time: 'asc' }],
+    });
+    return events.map((event) => this.toEntity(event));
   }
 
-  findOne(id: string) {
-    const event = this.events.find((item) => item.id === id);
-    if (!event) {
-      throw new NotFoundException(`Event "${id}" tidak ditemukan`);
-    }
-    return event;
+  async findOne(id: string) {
+    return this.toEntity(await this.findRow(id));
   }
 
-  update(id: string, updateEventDto: UpdateEventDto) {
-    const event = this.findOne(id);
+  async update(id: string, updateEventDto: UpdateEventDto) {
+    const event = await this.findRow(id);
     const updatedCapacity = updateEventDto.capacity ?? event.capacity;
     if (updatedCapacity < event.filled) {
       throw new ConflictException(
@@ -87,31 +50,92 @@ export class EventsService {
       );
     }
 
-    Object.assign(event, updateEventDto);
-    if (updateEventDto.venue) {
-      event.venueName = this.getVenueName(updateEventDto.venue);
+    const updated = await this.prisma.event.update({
+      where: { id },
+      data: {
+        title: updateEventDto.title,
+        description: updateEventDto.description,
+        venue: updateEventDto.venue,
+        date: updateEventDto.date,
+        time: updateEventDto.time,
+        capacity: updateEventDto.capacity,
+        games: updateEventDto.games,
+      },
+    });
+    return this.toEntity(updated);
+  }
+
+  async remove(id: string) {
+    await this.findRow(id);
+    const removed = await this.prisma.event.delete({ where: { id } });
+    return this.toEntity(removed);
+  }
+
+  async join(id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({ where: { id } });
+      if (!event) {
+        throw new NotFoundException(`Event "${id}" tidak ditemukan`);
+      }
+      if (event.participants.includes('Kamu')) {
+        return this.toEntity(event);
+      }
+      if (event.filled >= event.capacity) {
+        throw new ConflictException('Event sudah penuh');
+      }
+
+      const updated = await tx.event.update({
+        where: { id },
+        data: { filled: { increment: 1 }, participants: { push: 'Kamu' } },
+      });
+      return this.toEntity(updated);
+    });
+  }
+
+  async getStats() {
+    const [totalEvents, totals, perVenue] = await Promise.all([
+      this.prisma.event.count(),
+      this.prisma.event.aggregate({ _sum: { capacity: true, filled: true } }),
+      this.prisma.event.groupBy({
+        by: ['venue'],
+        _count: { _all: true },
+      }),
+    ]);
+
+    return {
+      totalEvents,
+      totalCapacity: totals._sum.capacity ?? 0,
+      totalParticipants: totals._sum.filled ?? 0,
+      eventsPerVenue: perVenue.map((item) => ({
+        venue: item.venue,
+        venueName: this.getVenueName(item.venue),
+        count: item._count._all,
+      })),
+    };
+  }
+
+  private async findRow(id: string) {
+    const event = await this.prisma.event.findUnique({ where: { id } });
+    if (!event) {
+      throw new NotFoundException(`Event "${id}" tidak ditemukan`);
     }
     return event;
   }
 
-  remove(id: string) {
-    const event = this.findOne(id);
-    this.events.splice(this.events.indexOf(event), 1);
-    return event;
-  }
-
-  join(id: string) {
-    const event = this.findOne(id);
-    if (event.participants.includes('Kamu')) {
-      return event;
-    }
-    if (event.filled >= event.capacity) {
-      throw new ConflictException('Event sudah penuh');
-    }
-
-    event.filled += 1;
-    event.participants.push('Kamu');
-    return event;
+  private toEntity(row: EventModel): Event {
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      venue: row.venue,
+      venueName: this.getVenueName(row.venue),
+      date: row.date,
+      time: row.time,
+      capacity: row.capacity,
+      filled: row.filled,
+      games: row.games,
+      participants: row.participants,
+    };
   }
 
   private getVenueName(venue: string) {

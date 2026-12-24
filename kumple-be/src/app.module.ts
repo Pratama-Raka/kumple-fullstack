@@ -5,6 +5,7 @@ import { EventsModule } from './events/events.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { GamesModule } from './games/games.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AuthModule } from './auth/auth.module.js';
       isGlobal: true,
       envFilePath: ['.env', 'src/.env'],
     }),
+    PrismaModule,
     EventsModule,
     GamesModule,
     AuthModule,
