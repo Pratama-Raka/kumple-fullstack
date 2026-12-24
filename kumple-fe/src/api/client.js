@@ -31,6 +31,18 @@ export async function request(path, options = {}) {
   }
 
   if (!response.ok) {
+    const isAuthRequest =
+      path.startsWith("/auth/login") || path.startsWith("/auth/register");
+    if (
+      response.status === 401 &&
+      !isAuthRequest &&
+      localStorage.getItem("token")
+    ) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth:expired"));
+      throw new Error("Sesi berakhir, silakan log in lagi.");
+    }
     const message = Array.isArray(data?.message)
       ? data.message.join(", ")
       : data?.message || `Permintaan gagal (${response.status})`;

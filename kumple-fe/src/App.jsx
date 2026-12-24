@@ -18,6 +18,8 @@ import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
+import RequireAuth from "./components/RequireAuth";
+import { AuthProvider } from "./context/AuthProvider";
 import { EventProvider } from "./context/EventProvider";
 import { useEvents } from "./context/useEvents";
 import { games } from "./data";
@@ -52,7 +54,7 @@ function AppRoutes() {
       "/events": "Event",
       "/events/new": "Buat Event Baru",
       "/about": "Tentang Kumple",
-      "/login": "Log In Kumple",
+      "/login": "Masuk Kumple",
       "/register": "Register Kumple",
     };
     const gameMatch = path.match(/^\/games\/([^/]+)$/);
@@ -79,7 +81,14 @@ function AppRoutes() {
         <Route path="/games" element={<GamesPage />} />
         <Route path="/games/:gameId" element={<GameDetailPage />} />
         <Route path="/events" element={<EventsPage />} />
-        <Route path="/events/new" element={<CreateEventPage />} />
+        <Route
+          path="/events/new"
+          element={
+            <RequireAuth>
+              <CreateEventPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/events/:eventId" element={<EventDetailPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/login" element={<AuthPage />} />
@@ -112,9 +121,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <EventProvider>
-        <AppRoutes />
-      </EventProvider>
+      <AuthProvider>
+        <EventProvider>
+          <AppRoutes />
+        </EventProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

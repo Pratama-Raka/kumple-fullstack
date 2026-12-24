@@ -14,6 +14,7 @@ export default function EventDetail({
   const { user } = useAuth();
   const remaining = Math.max(event.capacity - event.filled, 0);
   const isJoined = Boolean(user && event.participantIds?.includes(user.id));
+  // Hanya host event atau admin yang boleh mengubah/menghapus (server juga memeriksa ini)
   const canManage = Boolean(
     user && (user.role === "ADMIN" || event.hostId === user.id),
   );
@@ -84,7 +85,7 @@ export default function EventDetail({
                 ? "Event Penuh"
                 : user
                   ? "Gabung Event Ini"
-                  : "Log In untuk Bergabung"}
+                  : "Masuk untuk Bergabung"}
         </button>
         {actionError && (
           <p className="form-error" role="alert">

@@ -81,7 +81,7 @@ header {
 }
 
 nav {
-  padding: 20px 64px;
+  padding: 16px 64px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -90,6 +90,7 @@ nav {
 .logo {
   font-family: "Young Serif", serif;
   font-size: 26px;
+  line-height: 1.2;
   text-decoration: none;
   color: var(--yellow);
 }
@@ -97,10 +98,15 @@ nav {
 .nav-links {
   list-style: none;
   display: flex;
+  align-items: center;
   gap: 24px;
 }
 
-.nav-links a {
+.nav-links a,
+.nav-links .nav-logout {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
   text-decoration: none;
   font-weight: 600;
   padding: 4px 0;
@@ -110,6 +116,94 @@ nav {
 .nav-links a:hover,
 .nav-links a[aria-current="page"] {
   border-bottom-color: var(--yellow);
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.nav-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--dark-brown);
+  font-family: "Young Serif", serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nav-links .nav-logout {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-links .nav-logout:hover {
+  border-bottom-color: var(--yellow);
+}
+
+.logout-dialog {
+  width: min(420px, calc(100% - 32px));
+  margin: auto;
+  padding: 28px;
+  border: 2px solid var(--dark-brown);
+  border-radius: 14px;
+  background: var(--murk-white);
+  color: var(--black);
+  box-shadow: 6px 6px 0 var(--dark-brown);
+}
+
+.logout-dialog::backdrop {
+  background: rgba(15, 35, 27, 0.65);
+}
+
+.logout-dialog h2 {
+  margin-bottom: 8px;
+  font-family: "Young Serif", serif;
+  font-size: 24px;
+}
+
+.logout-dialog p {
+  margin-bottom: 24px;
+}
+
+.logout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.logout-dialog-actions button {
+  margin: 0;
+  padding: 9px 18px;
+  border: 2px solid var(--dark-brown);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout-cancel {
+  background: var(--white);
+  color: var(--black);
+  box-shadow: 0 4px 0 var(--dark-brown);
+}
+
+.logout-confirm {
+  background: var(--yellow);
+  color: var(--black);
+  box-shadow: 0 4px 0 var(--dark-yellow);
 }
 
 .nav-toggle {

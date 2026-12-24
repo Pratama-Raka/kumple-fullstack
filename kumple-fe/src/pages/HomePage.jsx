@@ -2,10 +2,12 @@ import { Link } from "react-router-dom";
 import ErrorState from "../components/ErrorState";
 import EventList from "../components/EventList";
 import LoadingState from "../components/LoadingState";
+import { useAuth } from "../context/useAuth";
 import { useEvents } from "../context/useEvents";
 
 export default function HomePage() {
   const { events, loading, error, reload } = useEvents();
+  const { user } = useAuth();
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = [...events]
     .filter((event) => event.date >= today)
@@ -31,9 +33,11 @@ export default function HomePage() {
           <Link to="/events" className="btn btn-yellow">
             Lihat Event Terdekat
           </Link>
-          <Link to="/register" className="btn btn-outline">
-            Register Sekarang
-          </Link>
+          {!user && (
+            <Link to="/register" className="btn btn-outline">
+              Register Sekarang
+            </Link>
+          )}
         </div>
       </section>
       <section className="why">
