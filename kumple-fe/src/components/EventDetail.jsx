@@ -56,19 +56,13 @@ export default function EventDetail({
         </dl>
         <h2 className="detail-subtitle">Game yang akan dimainkan</h2>
         <ul className="game-chips list-none flex flex-wrap gap-3.5 p-0">
-          {(event.games || []).map((name) => {
-            const game = games.find((item) => item.name === name);
-            return (
-              <li key={name}>
-                <Link
-                  className="game-chip"
-                  to={game ? `/games/${game.id}` : "/games"}
-                >
-                  {name}
-                </Link>
-              </li>
-            );
-          })}
+          {(event.games || []).map((name) => (
+            <li key={name}>
+              <Link className="game-chip" to="/games">
+                {name}
+              </Link>
+            </li>
+          ))}
         </ul>
         <button
           className="btn btn-red"

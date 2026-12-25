@@ -58,10 +58,7 @@ function AppRoutes() {
     };
     const gameMatch = path.match(/^\/games\/([^/]+)$/);
     const eventMatch = path.match(/^\/events\/([^/]+)$/);
-    const game = gameMatch
-      ? games.find((item) => item.id === gameMatch[1]) ||
-        (routeGame?.id === gameMatch[1] ? routeGame : null)
-      : null;
+    const game = gameMatch && routeGame?.id === gameMatch[1] ? routeGame : null;
     const event = eventMatch
       ? events.find((item) => item.id === eventMatch[1])
       : null;

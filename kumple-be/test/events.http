@@ -1,15 +1,19 @@
 @baseUrl = http://localhost:3000
+@token = PASTE_ACCESS_TOKEN_HERE
 
 ### List events
 GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
 
 ### Read an existing event
 GET {{baseUrl}}/events/strategy-night
+Authorization: Bearer {{token}}
 
 ### Create an event
 # @name createEvent
 POST {{baseUrl}}/events
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "title": "Boardgame Night",
@@ -23,10 +27,12 @@ Content-Type: application/json
 
 ### Read the created event
 GET {{baseUrl}}/events/{{createEvent.response.body.id}}
+Authorization: Bearer {{token}}
 
 ### Update the created event
 PATCH {{baseUrl}}/events/{{createEvent.response.body.id}}
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "title": "Updated Boardgame Night",
@@ -35,3 +41,4 @@ Content-Type: application/json
 
 ### Delete the created event
 DELETE {{baseUrl}}/events/{{createEvent.response.body.id}}
+Authorization: Bearer {{token}}

@@ -1,115 +1,102 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login, register as registerUser } from "../api/auth";
-import { useAuth } from "../context/useAuth";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import CreateEventForm from "../components/CreateEventForm";
+import ErrorState from "../components/ErrorState";
+import EventDetail from "../components/EventDetail";
+import LoadingState from "../components/LoadingState";
+import { useEvents } from "../context/useEvents";
 
-export default function AuthPage({ isRegister = false }) {
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+export default function EventDetailPage() {
+  const { eventId } = useParams();
   const navigate = useNavigate();
-  const { signIn } = useAuth();
-  const { pathname, state } = useLocation();
-  const register = isRegister || pathname === "/register";
-  return (
-    <main className="content-page auth-page">
-      <h1 className="page-title page-title-short">
-        {register ? "Buat Akun Kumple" : "Log In ke Kumple"}
-      </h1>
-      <section className="auth grid grid-cols-1 items-center gap-x-16 gap-y-8 max-[760px]:gap-6 md:grid-cols-[minmax(0,480px)_1fr]">
-        <form
-          className="form-card flex flex-col gap-6 p-8 max-[760px]:gap-5 max-[760px]:px-6 max-[760px]:pb-6 max-[760px]:pt-10"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setSubmitting(true);
-            setIsError(false);
-            setMessage("");
-            try {
-              if (register) {
-                await registerUser({ name, email, password });
-                setMessage("Akun dibuat, silakan log in.");
-                navigate("/login");
-              } else {
-                signIn(await login({ email, password }));
-                navigate(state?.from?.pathname || "/", { replace: true });
-              }
-            } catch (error) {
-              setIsError(true);
-              setMessage(error.message);
-            } finally {
-              setSubmitting(false);
-            }
-          }}
-        >
-          <span
-            className={`game-tile ${register ? "tile-9" : "tile-1"}`}
-            aria-hidden="true"
-          />
-          {register && (
-            <div className="field">
-              <label className="field-label" htmlFor="name">
-                Nama lengkap
-              </label>
-              <input
-                className="input"
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-          )}
-          <div className="field">
-            <label className="field-label" htmlFor="email">
-              Email
-            </label>
-            <input
-              className="input"
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="password">
-              Kata sandi
-            </label>
-            <input
-              className="input"
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={register ? 8 : undefined}
-              required
-            />
-          </div>
-          <button className="btn btn-red" type="submit" disabled={submitting}>
-            {submitting ? "Memproses..." : register ? "Register" : "Log In"}
-          </button>
-          <p
-            role={isError ? "alert" : "status"}
-            className={`interaction-message ${isError ? "form-error" : ""}`}
-          >
-            {message}
-          </p>
-        </form>
-        <div
-          className={`auth-art ${register ? "art-pieces" : "art-coins"}`}
-          aria-hidden="true"
-        />
-        <p className="auth-switch col-span-full">
-          {register ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
-          <Link to={register ? "/login" : "/register"}>
-            {register ? "Log In di sini" : "Register di sini"}
-          </Link>
+  const {
+    events,
+    loading,
+    error,
+    reload,
+    joinEvent,
+    updateEvent,
+    removeEvent,
+  } = useEvents();
+  const [editing, setEditing] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const event = events.find((item) => item.id === eventId);
+
+  if (loading) {
+    return (
+      <main className="content-page">
+        <LoadingState message="Memuat event..." />
+      </main>
+    );
+  }
+
+  if (error && !event) {
+    return (
+      <main className="content-page">
+        <ErrorState message={error} onRetry={reload} />
+      </main>
+    );
+  }
+
+  if (!event)
+    return (
+      <main className="content-page">
+        <p className="empty-state">
+          Event tidak ditemukan. Kembali ke{" "}
+          <Link to="/events">daftar event</Link>.
         </p>
-      </section>
-    </main>
+      </main>
+    );
+
+  if (editing) {
+    return (
+      <main>
+        <h1 className="page-title page-title-short">Edit Event</h1>
+        <CreateEventForm
+          initialEvent={event}
+          onCancel={() => setEditing(false)}
+          onAddEvent={async (eventData) => {
+            await updateEvent(event.id, eventData);
+            setEditing(false);
+          }}
+        />
+      </main>
+    );
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("Yakin ingin menghapus event ini?")) return;
+    setBusy(true);
+    try {
+      await removeEvent(event.id);
+      navigate("/events");
+    } catch (requestError) {
+      setActionError(requestError.message);
+      setBusy(false);
+    }
+  }
+
+  async function handleJoin() {
+    setBusy(true);
+    try {
+      await joinEvent(event.id);
+      setActionError("");
+    } catch (requestError) {
+      setActionError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <EventDetail
+      event={event}
+      onJoin={handleJoin}
+      onEdit={() => setEditing(true)}
+      onDelete={handleDelete}
+      actionError={actionError}
+      busy={busy}
+    />
   );
 }

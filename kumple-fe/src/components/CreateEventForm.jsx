@@ -4,20 +4,24 @@ import { validateEventForm } from "../utils";
 export default function CreateEventForm({
   onAddEvent,
   initialEvent,
+  draft,
   onCancel,
 }) {
-  const [title, setTitle] = useState(initialEvent?.title || "");
-  const [venueName, setVenueName] = useState(initialEvent?.venueName || "");
-  const [date, setDate] = useState(initialEvent?.date || "");
-  const [time, setTime] = useState(initialEvent?.time || "");
-  const [capacity, setCapacity] = useState(
-    initialEvent ? String(initialEvent.capacity) : "",
+  const initial = initialEvent || draft;
+  const draftVenueName = {
+    "kopi-session": "Kopi Session, Dago",
+    "board-brew": "Board & Brew, Buah Batu",
+  }[draft?.venue];
+  const [title, setTitle] = useState(initial?.title || "");
+  const [venueName, setVenueName] = useState(
+    initialEvent?.venueName || draftVenueName || "",
   );
-  const [description, setDescription] = useState(
-    initialEvent?.description || "",
-  );
+  const [date, setDate] = useState(initial?.date || "");
+  const [time, setTime] = useState(initial?.time || "");
+  const [capacity, setCapacity] = useState(String(initial?.capacity ?? ""));
+  const [description, setDescription] = useState(initial?.description || "");
   const [selectedGames, setSelectedGames] = useState(
-    initialEvent?.games ? [...initialEvent.games] : [],
+    initial?.games ? [...initial.games] : [],
   );
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);

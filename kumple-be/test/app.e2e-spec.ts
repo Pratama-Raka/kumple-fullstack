@@ -59,6 +59,11 @@ describe('AppController (e2e)', () => {
       .expect({ id: '13', name: 'Catan' });
   });
 
+  it('allows guests to list events but requires authentication to read details', async () => {
+    await request(app.getHttpServer()).get('/events').expect(200);
+    await request(app.getHttpServer()).get('/events/sample-event').expect(401);
+  });
+
   it('supports the complete Events CRUD flow', async () => {
     const created = await request(app.getHttpServer())
       .post('/events')

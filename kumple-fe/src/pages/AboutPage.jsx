@@ -1,119 +1,40 @@
-import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { login, register as registerUser } from "../api/auth";
-import { useAuth } from "../context/useAuth";
-
-export default function AuthPage({ isRegister = false }) {
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const navigate = useNavigate();
-  const { user, signIn } = useAuth();
-  const { pathname, state } = useLocation();
-  const register = isRegister || pathname === "/register";
-
-  // Sudah masuk: tidak perlu melihat halaman masuk atau daftar lagi
-  if (user) return <Navigate to={state?.from?.pathname || "/"} replace />;
-
+export default function AboutPage() {
   return (
-    <main className="content-page auth-page">
-      <h1 className="page-title page-title-short">
-        {register ? "Buat Akun Kumple" : "Masuk ke Kumple"}
-      </h1>
-      <section className="auth grid grid-cols-1 items-center gap-x-16 gap-y-8 max-[760px]:gap-6 md:grid-cols-[minmax(0,480px)_1fr]">
-        <form
-          className="form-card flex flex-col gap-6 p-8 max-[760px]:gap-5 max-[760px]:px-6 max-[760px]:pb-6 max-[760px]:pt-10"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setSubmitting(true);
-            setIsError(false);
-            setMessage("");
-            try {
-              if (register) {
-                await registerUser({ name, email, password });
-                setMessage("Akun dibuat, silakan log in.");
-                navigate("/login");
-              } else {
-                signIn(await login({ email, password }));
-                navigate(state?.from?.pathname || "/", { replace: true });
-              }
-            } catch (error) {
-              setIsError(true);
-              setMessage(error.message);
-            } finally {
-              setSubmitting(false);
-            }
-          }}
-        >
-          <span
-            className={`game-tile ${register ? "tile-9" : "tile-1"}`}
-            aria-hidden="true"
-          />
-          {register && (
-            <div className="field">
-              <label className="field-label" htmlFor="name">
-                Nama lengkap
-              </label>
-              <input
-                className="input"
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-          )}
-          <div className="field">
-            <label className="field-label" htmlFor="email">
-              Email
-            </label>
-            <input
-              className="input"
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="password">
-              Kata sandi
-            </label>
-            <input
-              className="input"
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={register ? 8 : undefined}
-              required
-            />
-          </div>
-          <button className="btn btn-red" type="submit" disabled={submitting}>
-            {submitting ? "Memproses..." : register ? "Register" : "Masuk"}
-          </button>
-          <p
-            role={isError ? "alert" : "status"}
-            className={`interaction-message ${isError ? "form-error" : ""}`}
-          >
-            {message}
+    <main className="content-page">
+      <section className="about-intro grid grid-cols-1 items-center gap-8 pt-0 md:grid-cols-[minmax(0,1fr)_360px] md:gap-12">
+        <div>
+          <h1 className="page-title page-title-short">Tentang Kumple</h1>
+          <p className="about-lead">
+            Kumple lahir dari masalah sederhana: susah cari teman untuk main
+            boardgame di Bandung. Banyak yang punya koleksi game bagus tapi
+            kehabisan teman main, atau ingin coba hobi baru tapi tidak tahu
+            harus mulai dari mana.
           </p>
-        </form>
-        <div
-          className={`auth-art ${register ? "art-pieces" : "art-coins"}`}
-          aria-hidden="true"
-        />
-        <p className="auth-switch col-span-full">
-          {register ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
-          <Link to={register ? "/login" : "/register"}>
-            {register ? "Masuk di sini" : "Register di sini"}
-          </Link>
-        </p>
+          <p className="about-lead">
+            Kami percaya boardgame adalah cara terbaik untuk kumpul tanpa
+            handphone, dan setiap orang harus punya akses mudah untuk menemukan
+            komunitasnya.
+          </p>
+        </div>
+        <div className="about-art" aria-hidden="true" />
       </section>
+      <div className="about-boxes grid grid-cols-1 items-start gap-8 md:grid-cols-2 md:gap-12">
+        <section>
+          <h2 className="section-title">Venue Partner</h2>
+          <ul className="venue-list">
+            <li className="venue-tile">Kopi Session, Dago</li>
+            <li className="venue-tile">Board &amp; Brew, Buah Batu</li>
+          </ul>
+        </section>
+        <section>
+          <h2 className="section-title">Hubungi Kami</h2>
+          <address className="contact-card">
+            Email: <a href="mailto:halo@kumple.id">halo@kumple.id</a>
+            <br />
+            Instagram: <a href="https://instagram.com/kumple.id">@kumple.id</a>
+          </address>
+        </section>
+      </div>
     </main>
   );
 }

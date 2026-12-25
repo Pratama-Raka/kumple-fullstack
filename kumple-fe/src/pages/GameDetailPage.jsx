@@ -5,14 +5,11 @@ import { getGame } from "../api/games";
 export default function GameDetailPage() {
   const { gameId } = useParams();
   const location = useLocation();
-  const localGame = games.find((item) => item.id === gameId);
   const routeGame =
     location.state?.game?.id === gameId ? location.state.game : null;
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (localGame) return undefined;
-
     let active = true;
     getGame(gameId)
       .then((game) => {
@@ -25,12 +22,12 @@ export default function GameDetailPage() {
     return () => {
       active = false;
     };
-  }, [gameId, localGame]);
+  }, [gameId]);
 
   const loadedResult = result?.id === gameId ? result : null;
-  const game = localGame || loadedResult?.game || routeGame;
+  const game = loadedResult?.game || routeGame;
   const error = loadedResult?.error;
-  const loading = !localGame && !routeGame && !loadedResult;
+  const loading = !routeGame && !loadedResult;
 
   if (loading && !game) {
     return (
