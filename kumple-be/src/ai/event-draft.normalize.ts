@@ -16,14 +16,33 @@ export interface EventDraftResult {
   missing: (keyof EventDraft)[];
 }
 
+function extractTextContent(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) =>
+        part &&
+        typeof part === 'object' &&
+        'text' in part &&
+        typeof part.text === 'string'
+          ? part.text
+          : '',
+      )
+      .join('');
+  }
+  return '';
+}
+
 function parseObject(content: unknown): Record<string, unknown> {
-  if (typeof content !== 'string') return {};
-  const json = content
-    .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '');
+  const cleaned = extractTextContent(content)
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/```(?:json)?/gi, '')
+    .trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) return {};
   try {
-    const parsed: unknown = JSON.parse(json);
+    const parsed: unknown = JSON.parse(cleaned.slice(start, end + 1));
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
@@ -46,7 +65,21 @@ function normalizeText(value: unknown, min: number, max: number) {
 function normalizeVenue(value: unknown): EventDraft['venue'] {
   if (typeof value !== 'string') return '';
   const venue = value.trim().toLowerCase();
-  return VENUES.find((item) => item === venue) ?? '';
+  if (
+    venue === 'kopi-session' ||
+    venue.includes('kopi session') ||
+    venue.includes('dago')
+  ) {
+    return 'kopi-session';
+  }
+  if (
+    venue === 'board-brew' ||
+    venue.includes('board & brew') ||
+    venue.includes('buah batu')
+  ) {
+    return 'board-brew';
+  }
+  return '';
 }
 
 function normalizeDate(value: unknown, today: string) {
@@ -61,9 +94,13 @@ function normalizeDate(value: unknown, today: string) {
 }
 
 function normalizeTime(value: unknown) {
-  return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
-    ? value
-    : '';
+  if (typeof value !== 'string') return '';
+  const match = value.trim().match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/);
+  if (!match) return '';
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return '';
+  return `${String(hour).padStart(2, '0')}:${match[2]}`;
 }
 
 function normalizeCapacity(value: unknown) {
