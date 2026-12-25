@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getGame } from "../api/games";
-import { games } from "../data";
 
 export default function GameDetailPage() {
   const { gameId } = useParams();

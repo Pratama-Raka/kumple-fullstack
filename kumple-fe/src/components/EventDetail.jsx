@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
-import { games } from "../data";
 import { formatEventDate } from "../utils";
 
 export default function EventDetail({

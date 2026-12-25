@@ -22,7 +22,6 @@ import RequireAuth from "./components/RequireAuth";
 import { AuthProvider } from "./context/AuthProvider";
 import { EventProvider } from "./context/EventProvider";
 import { useEvents } from "./context/useEvents";
-import { games } from "./data";
 
 function LegacyGameDetail() {
   const [searchParams] = useSearchParams();

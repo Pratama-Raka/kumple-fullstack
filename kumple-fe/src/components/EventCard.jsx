@@ -1,14 +1,9 @@
 import { Link } from "react-router-dom";
+import { formatEventDate } from "../utils";
 
 export default function EventCard({ event, showSlotTile = true }) {
   const remaining = Math.max(event.capacity - event.filled, 0);
   const isFull = remaining === 0;
-  const formattedDate = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${event.date}T${event.time}`));
 
   return (
     <article className={`event-card pt-10 ${isFull ? "event-full" : ""}`}>
@@ -27,7 +22,7 @@ export default function EventCard({ event, showSlotTile = true }) {
       <p className="event-venue">{event.venueName}</p>
       <p className="event-time">
         <time dateTime={`${event.date}T${event.time}`}>
-          {formattedDate}, {event.time.replace(":", ".")}
+          {formatEventDate(event.date, event.time)}
         </time>
       </p>
       <p className="event-slots">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateEventForm } from "../utils";
 
 export default function CreateEventForm({
   onAddEvent,
@@ -23,29 +24,23 @@ export default function CreateEventForm({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const validationError = validateEventForm(
+      {
+        title,
+        venueName,
+        date,
+        time,
+        capacity,
+        selectedGames,
+      },
+      { initialDate: initialEvent?.date },
+    );
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     const numericCapacity = Number(capacity);
-    if (
-      !title.trim() ||
-      !venueName ||
-      !date ||
-      !time ||
-      !capacity ||
-      selectedGames.length === 0
-    ) {
-      setError("Lengkapi semua detail dan pilih minimal satu game.");
-      return;
-    }
-    if (numericCapacity < 2 || numericCapacity > 30) {
-      setError("Jumlah slot harus antara 2 dan 30 peserta.");
-      return;
-    }
-    if (
-      date < new Date().toISOString().slice(0, 10) &&
-      date !== initialEvent?.date
-    ) {
-      setError("Pilih tanggal hari ini atau setelahnya.");
-      return;
-    }
 
     const eventData = {
       title: title.trim(),

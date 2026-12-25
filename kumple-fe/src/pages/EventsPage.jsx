@@ -1,20 +1,56 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getGame } from "../api/games";
 import ErrorState from "../components/ErrorState";
 import EventList from "../components/EventList";
 import EventSummary from "../components/EventSummary";
 import LoadingState from "../components/LoadingState";
 import { useEvents } from "../context/useEvents";
-import { games } from "../data";
 
 export default function EventsPage() {
   const { events, loading, error, reload } = useEvents();
   const [searchParams] = useSearchParams();
   const [venue, setVenue] = useState("");
   const [date, setDate] = useState("");
-  const selectedGame = games.find(
-    (game) => game.id === searchParams.get("game"),
-  );
+  const selectedGameId = searchParams.get("game");
+  const [gameLookup, setGameLookup] = useState(null);
+  const [gameLookupAttempt, setGameLookupAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!selectedGameId) return undefined;
+
+    let active = true;
+    getGame(selectedGameId)
+      .then((game) => {
+        if (active) {
+          setGameLookup({ id: selectedGameId, attempt: gameLookupAttempt, game });
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setGameLookup({
+            id: selectedGameId,
+            attempt: gameLookupAttempt,
+            error: requestError.message,
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedGameId, gameLookupAttempt]);
+
+  const gameLookupMatches =
+    gameLookup?.id === selectedGameId &&
+    gameLookup.attempt === gameLookupAttempt;
+  const selectedGame =
+    gameLookupMatches ? gameLookup.game : null;
+  const gameLookupError =
+    gameLookupMatches ? gameLookup.error : "";
+  const gameLookupLoading =
+    Boolean(selectedGameId) &&
+    (!gameLookupMatches || (!selectedGame && !gameLookupError));
   const filteredEvents = events
     .filter(
       (event) =>
@@ -68,10 +104,15 @@ export default function EventsPage() {
           />
         </div>
       </form>
-      {loading ? (
+      {loading || gameLookupLoading ? (
         <LoadingState message="Memuat event..." />
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
+      ) : gameLookupError ? (
+        <ErrorState
+          message={`Gagal memuat data game: ${gameLookupError}`}
+          onRetry={() => setGameLookupAttempt((attempt) => attempt + 1)}
+        />
       ) : (
         <>
           <EventSummary count={filteredEvents.length} />
